@@ -1,0 +1,70 @@
+# Feature SDD Flow
+# Mô tả quy trình thiết kế một feature mới
+
+name: "feature"
+description: "Flow SDD chuẩn cho một tính năng mới"
+version: "1.0"
+
+steps:
+  - id: "requirements"
+    name: "Thu thập yêu cầu"
+    template: "requirements.md"
+    prompts:
+      - key: "feature_name"
+        question: "Tên tính năng?"
+        required: true
+      - key: "user_story"
+        question: "User story (As a ... I want ... So that ...)?"
+        required: true
+      - key: "acceptance_criteria"
+        question: "Acceptance criteria (liệt kê, phân cách bằng dấu phẩy)?"
+        required: true
+
+  - id: "data_design"
+    name: "Thiết kế Data Model"
+    template: "data-model.md"
+    depends_on: ["requirements"]
+    prompts:
+      - key: "entities"
+        question: "Các entity liên quan?"
+        required: true
+      - key: "relationships"
+        question: "Mối quan hệ giữa các entity?"
+
+  - id: "api_design"
+    name: "Thiết kế API"
+    template: "api-design.md"
+    depends_on: ["data_design"]
+    prompts:
+      - key: "endpoints"
+        question: "Danh sách API endpoints cần thiết?"
+        required: true
+      - key: "auth_required"
+        question: "Cần xác thực không? (yes/no)"
+        default: "yes"
+
+  - id: "ui_design"
+    name: "Thiết kế UI/UX"
+    template: "ui-design.md"
+    depends_on: ["api_design"]
+    prompts:
+      - key: "pages"
+        question: "Danh sách pages/components cần tạo?"
+        required: true
+      - key: "user_flow"
+        question: "Mô tả user flow?"
+
+  - id: "implementation_plan"
+    name: "Kế hoạch triển khai"
+    template: "implementation-plan.md"
+    depends_on: ["ui_design"]
+    prompts:
+      - key: "tasks"
+        question: "Phân chia tasks?"
+      - key: "estimated_time"
+        question: "Ước tính thời gian?"
+
+output:
+  format: "markdown"
+  filename: "{{feature_name}}-sdd.md"
+  directory: "docs/sdd"

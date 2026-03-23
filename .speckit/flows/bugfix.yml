@@ -1,0 +1,51 @@
+# SDD Flow cho Bug/Hotfix
+
+name: "bugfix"
+description: "Flow phân tích và fix bug"
+version: "1.0"
+
+steps:
+  - id: "bug_report"
+    name: "Mô tả bug"
+    template: "bug-report.md"
+    prompts:
+      - key: "bug_title"
+        question: "Tiêu đề bug?"
+        required: true
+      - key: "steps_to_reproduce"
+        question: "Các bước tái hiện bug?"
+        required: true
+      - key: "expected"
+        question: "Kết quả mong đợi?"
+        required: true
+      - key: "actual"
+        question: "Kết quả thực tế?"
+        required: true
+      - key: "severity"
+        question: "Severity (critical/high/medium/low)?"
+        default: "medium"
+
+  - id: "root_cause"
+    name: "Phân tích nguyên nhân"
+    template: "root-cause.md"
+    depends_on: ["bug_report"]
+    prompts:
+      - key: "root_cause"
+        question: "Nguyên nhân gốc rễ?"
+      - key: "affected_files"
+        question: "Files bị ảnh hưởng?"
+
+  - id: "fix_plan"
+    name: "Kế hoạch fix"
+    template: "fix-plan.md"
+    depends_on: ["root_cause"]
+    prompts:
+      - key: "fix_approach"
+        question: "Hướng fix?"
+      - key: "test_cases"
+        question: "Test cases cần thêm?"
+
+output:
+  format: "markdown"
+  filename: "{{bug_title}}-bugfix.md"
+  directory: "docs/sdd/bugs"
