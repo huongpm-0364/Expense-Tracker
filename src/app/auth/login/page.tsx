@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Wallet, Eye, EyeOff } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
@@ -29,19 +29,29 @@ export default function LoginPage() {
 
   const onSubmit = async (data: FormData) => {
     setError('')
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithPassword({
-      email: data.email,
-      password: data.password,
-    })
 
-    if (error) {
-      setError('Email hoặc mật khẩu không đúng')
+    if (!isSupabaseConfigured) {
+      setError('Supabase chưa được cấu hình. Vui lòng điền credentials vào file .env.local rồi restart server.')
       return
     }
 
-    router.push('/dashboard')
-    router.refresh()
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      })
+
+      if (error) {
+        setError('Email hoặc mật khẩu không đúng')
+        return
+      }
+
+      router.push('/dashboard')
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Đã xảy ra lỗi không xác định')
+    }
   }
 
   return (
@@ -56,6 +66,16 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          {!isSupabaseConfigured && (
+            <div className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200">
+              <p className="text-sm font-semibold text-amber-800 mb-1">⚙️ Chưa cấu hình Supabase</p>
+              <p className="text-xs text-amber-700 leading-relaxed">
+                Điền thông tin vào file <code className="bg-amber-100 px-1 rounded">.env.local</code> rồi restart server:
+              </p>
+              <pre className="mt-2 text-xs bg-amber-100 rounded-lg p-2 text-amber-900 overflow-auto">{`NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...`}</pre>
+            </div>
+          )}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {error && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-600">

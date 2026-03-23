@@ -32,7 +32,7 @@ CREATE POLICY "Users can update own profile"
 -- CATEGORIES table
 -- =============================================
 CREATE TABLE IF NOT EXISTS public.categories (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
@@ -65,7 +65,7 @@ CREATE POLICY "Users can delete own categories"
 -- TRANSACTIONS table
 -- =============================================
 CREATE TABLE IF NOT EXISTS public.transactions (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
   category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
   type TEXT NOT NULL CHECK (type IN ('income', 'expense')),

@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Wallet, Eye, EyeOff } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
@@ -35,22 +35,46 @@ export default function RegisterPage() {
 
   const onSubmit = async (data: FormData) => {
     setError('')
-    const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: {
-        data: { full_name: data.full_name },
-      },
-    })
 
-    if (error) {
-      setError(error.message)
+    if (!isSupabaseConfigured) {
+      setError('Supabase chưa được cấu hình. Vui lòng điền credentials vào file .env.local rồi restart server.')
       return
     }
 
-    setSuccess(true)
-    setTimeout(() => router.push('/auth/login'), 3000)
+    try {
+      const supabase = createClient()
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: { full_name: data.full_name },
+        },
+      })
+
+      if (error) {
+        if (error.message.includes('rate limit') || error.message.includes('email rate')) {
+          setError('Đã gửi quá nhiều email. Vui lòng đợi vài phút rồi thử lại, hoặc tắt "Confirm email" trong Supabase Dashboard → Authentication → Providers → Email.')
+        } else if (error.message.includes('already registered')) {
+          setError('Email này đã được đăng ký. Vui lòng đăng nhập.')
+        } else {
+          setError(error.message)
+        }
+        return
+      }
+
+      // Nếu không cần confirm email → đăng nhập luôn
+      if (authData.session) {
+        router.push('/dashboard')
+        router.refresh()
+        return
+      }
+
+      // Cần confirm email
+      setSuccess(true)
+      setTimeout(() => router.push('/auth/login'), 3000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Đã xảy ra lỗi không xác định')
+    }
   }
 
   return (
@@ -65,6 +89,15 @@ export default function RegisterPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+          {!isSupabaseConfigured && (
+            <div className="mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200">
+              <p className="text-sm font-semibold text-amber-800 mb-1">⚙️ Chưa cấu hình Supabase</p>
+              <p className="text-xs text-amber-700 leading-relaxed">
+                Điền thông tin vào file <code className="bg-amber-100 px-1 rounded">.env.local</code> rồi restart server:
+              </p>
+              <pre className="mt-2 text-xs bg-amber-100 rounded-lg p-2 text-amber-900 overflow-auto">{`NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co\nNEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...`}</pre>
+            </div>
+          )}
           {success ? (
             <div className="text-center py-4">
               <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">

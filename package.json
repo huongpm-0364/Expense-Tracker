@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "type-check": "tsc --noEmit",
+    "db:push": "supabase db push",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > src/types/database.ts",
+    "sdd": "node .speckit/commands/sdd.js",
+    "setup": "bash scripts/setup.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
